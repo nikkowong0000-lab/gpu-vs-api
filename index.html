@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GPU vs API · Break-even calculator</title><style>*{box-sizing:border-box}body{margin:auto;max-width:980px;padding:5vw 22px;background:#f5f7f6;color:#142d30;font:17px/1.55 system-ui}a,b{color:#00695d}nav{display:flex;gap:24px;flex-wrap:wrap}h1{font-size:clamp(34px,6vw,58px);line-height:1.08;letter-spacing:-.045em}section,article{background:white;padding:22px;border:1px solid #d3dfdb;border-radius:16px;margin:16px 0}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:16px}textarea,input,select,button{font:inherit;width:100%;padding:10px;border:1px solid #9dbab4;border-radius:8px}textarea{height:205px}button{cursor:pointer;background:#00695d;color:white}output{font-size:1.25em;display:block;font-weight:600}small{color:#496261}article{border-left:5px solid #008477}</style><main><nav><b>GPU / API</b><a href="https://nikkowong0000-lab.github.io/tokencost/">TokenCost pricing ↗</a></nav><h1>When does hosting pay?</h1>Compare one rented GPU with token billing over 30 days. Replace illustrative rates and throughput with your quotes and measured workload.
+<section><label>Input tokens/request<input type="number" min="0" step="any" value="1000"></label><label>Output tokens/request<input type="number" min="0" step="any" value="500"></label><label>Input $/M<input type="number" min="0" step="any" value="2"></label><label>Output $/M<input type="number" min="0" step="any" value="6"></label><label>Rental hours/month<input type="number" min="0" step="any" value="720"></label><label>Fixed extras $/month<input type="number" min="0" step="any" value="0"></label><label>Requests/day<input type="number" min="0" step="any" value="5000"></label></section><output id="api"></output>
+<article><b>A10G</b><section><label>USD/hour<input type="number" min="0" step="any" value="0.6"></label><label>End-to-end requests/sec<input type="number" step="any" min="0" value="0.1"></label></section><output></output><small></small></article><article><b>L40S</b><section><label>USD/hour<input type="number" min="0" step="any" value="1"></label><label>End-to-end requests/sec<input type="number" step="any" min="0" value="0.25"></label></section><output></output><small></small></article><article><b>A100</b><section><label>USD/hour<input type="number" min="0" step="any" value="2"></label><label>End-to-end requests/sec<input type="number" step="any" min="0" value="0.5"></label></section><output></output><small></small></article><article><b>H100</b><section><label>USD/hour<input type="number" min="0" step="any" value="3"></label><label>End-to-end requests/sec<input type="number" step="any" min="0" value="1"></label></section><output></output><small></small></article>
+<p>Assumes identical model quality, a model that fits VRAM, uniform load during rented hours and no queue overhead. Test your actual batch size. Thresholds round up to whole requests.</p><nav><a href="RUNPOD_URL">RunPod</a><a href="LAMBDA_URL">Lambda</a></nav>
+<script>
+const values=el=>Array.from(el.querySelectorAll('input'),x=>x.valueAsNumber)
+function calculate(){
+ const [a,b,p,q,h,f,n]=values(document)
+ const cost=(a*p+b*q)/1e6
+ const valid=[a,b,p,q,h,f,n].every(x=>Number.isFinite(x)&&x>=0)&&h<=720&&h>0&&a+b>0
+ document.querySelector('#api').textContent=valid?'API $'+(cost*n*30).toFixed(2)+' / month':'Check inputs · hours must be above 0 and ≤ 720'
+ for(const card of document.querySelectorAll('article')){
+ const [rate,speed]=values(card)
+ const out=card.querySelector('output'),note=card.querySelector('small')
+ note.textContent=''
+ if(!valid||!(rate>=0&&speed>0)){out.textContent='Check inputs';continue}
+ const rent=h*rate+f
+ const requests=Math.ceil(rent/cost)
+ const max=Math.floor(speed*h*3600)
+ out.textContent='$'+rent.toFixed(2)+' / month · '+(cost? (requests*(a+b)).toLocaleString('en-US')+' tokens/month · '+Math.ceil(requests/30)+' requests/day':'Free API · no savings')
+ note.textContent='Capacity '+max.toLocaleString('en-US')+' requests/month · '+(n*30>max?'Workload exceeds capacity':requests>max?'Break-even beyond capacity':rent>cost*n*30?'API cheaper by $'+(rent-cost*n*30).toFixed(2):'Hosting saves $'+(cost*n*30-rent).toFixed(2))
+ }
+}
+document.oninput=calculate
+calculate()
+</script></main></html>

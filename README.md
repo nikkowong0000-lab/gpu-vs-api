@@ -1,0 +1,1 @@
+Run npm run build then npm run verify. Publish dist via Pages. Edit config/site.json for hosting and referral destinations. Add disclosure before enabling affiliate URLs.
